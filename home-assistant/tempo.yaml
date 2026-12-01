@@ -1,0 +1,47 @@
+﻿# Merge as a Home Assistant package. Keep Home Assistant's timezone Europe/Paris.
+# Each counter resets at 06:00 local time, including daylight-saving changes.
+# Sources below already exist on this installation. No tariff prices are hardcoded.
+utility_meter:
+  tempo_daily_energy:
+    source: sensor.energy_used
+    cron: "0 6 * * *"
+  tempo_daily_bleu_hc_cost:
+    source: sensor.meter_bleu_hc_cost
+    cron: "0 6 * * *"
+  tempo_daily_bleu_hp_cost:
+    source: sensor.meter_bleu_hp_cost
+    cron: "0 6 * * *"
+  tempo_daily_blanc_hc_cost:
+    source: sensor.meter_blanc_hc_cost
+    cron: "0 6 * * *"
+  tempo_daily_blanc_hp_cost:
+    source: sensor.meter_blanc_hp_cost
+    cron: "0 6 * * *"
+  tempo_daily_rouge_hc_cost:
+    source: sensor.meter_rouge_hc_cost
+    cron: "0 6 * * *"
+  tempo_daily_rouge_hp_cost:
+    source: sensor.meter_rouge_hp_cost
+    cron: "0 6 * * *"
+
+template:
+  - sensor:
+      - name: Tempo Daily Cost
+        unique_id: dailydash_tempo_daily_cost
+        device_class: monetary
+        unit_of_measurement: EUR
+        state_class: total
+        availability: >-
+          {{ is_number(states('sensor.tempo_daily_bleu_hc_cost'))
+             and is_number(states('sensor.tempo_daily_bleu_hp_cost'))
+             and is_number(states('sensor.tempo_daily_blanc_hc_cost'))
+             and is_number(states('sensor.tempo_daily_blanc_hp_cost'))
+             and is_number(states('sensor.tempo_daily_rouge_hc_cost'))
+             and is_number(states('sensor.tempo_daily_rouge_hp_cost')) }}
+        state: >-
+          {{ (states('sensor.tempo_daily_bleu_hc_cost') | float(0)
+              + states('sensor.tempo_daily_bleu_hp_cost') | float(0)
+              + states('sensor.tempo_daily_blanc_hc_cost') | float(0)
+              + states('sensor.tempo_daily_blanc_hp_cost') | float(0)
+              + states('sensor.tempo_daily_rouge_hc_cost') | float(0)
+              + states('sensor.tempo_daily_rouge_hp_cost') | float(0)) | round(4) }}

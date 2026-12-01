@@ -30,6 +30,19 @@ public class HomeAssistantResource {
         double outdoorTemperature = Double.parseDouble(homeAssistantClient.getState(authorization, "sensor.balcony_temperature_sensor_temperature").state);
         String tempoToday = homeAssistantClient.getState(authorization, "sensor.rte_tempo_couleur_actuelle").state;
         String tempoTomorrow = homeAssistantClient.getState(authorization, "sensor.rte_tempo_prochaine_couleur").state;
-        return new HomeAssistantData(co2Level, indoorTemperature, outdoorTemperature, tempoToday, tempoTomorrow);
+        HomeAssistantData data = new HomeAssistantData(co2Level, indoorTemperature, outdoorTemperature, tempoToday, tempoTomorrow);
+        data.tempoDailyCost = optionalReading(authorization, config.homeassistant().tempoCostEntity());
+        data.tempoDailyEnergy = optionalReading(authorization, config.homeassistant().tempoEnergyEntity());
+        return data;
+    }
+
+    private Double optionalReading(String authorization, String entityId) {
+        try {
+            double value = Double.parseDouble(homeAssistantClient.getState(authorization, entityId).state);
+            return Double.isFinite(value) && value >= 0 ? value : null;
+        } catch (jakarta.ws.rs.WebApplicationException | jakarta.ws.rs.ProcessingException | NumberFormatException e) {
+            // Optional daily meters may not be configured yet; retain the other readings.
+            return null;
+        }
     }
 }

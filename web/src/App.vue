@@ -24,10 +24,14 @@
           <p v-if="errors.weather" class="status">{{ errors.weather }}</p>
         </section>
 
-        <section class="panel home-panel" aria-labelledby="home-title">
+        <section class="panel home-panel" :class="{ 'red-day': isRedDay }" aria-labelledby="home-title">
           <div class="panel-heading"><h2 id="home-title"><HomeIcon />At home</h2><span class="live-dot" :class="{ muted: !homeAssistant || errors.home }"></span></div>
           <div class="home-readings"><div><p class="label">Indoor</p><p class="reading">{{ number(homeAssistant?.indoorTemperature, 1) }}<small> °C</small></p></div><div><p class="label">Air quality · CO₂</p><p class="reading" :class="co2Class">{{ number(homeAssistant?.co2Level) }}<small> ppm</small></p></div></div>
-          <div class="tempo-row"><div><span class="label">Tempo today</span><span class="tempo" :class="tempoClass(homeAssistant?.tempoToday)">{{ homeAssistant?.tempoToday || '—' }}</span></div><div><span class="label">Tomorrow</span><span class="tempo" :class="tempoClass(homeAssistant?.tempoTomorrow)">{{ homeAssistant?.tempoTomorrow || '—' }}</span></div></div>
+          <div class="tempo-row">
+            <div class="tempo-day" :class="tempoClass(homeAssistant?.tempoToday)"><span class="label">Now · until 06:00</span><strong class="tempo"><ExclamationTriangleIcon v-if="isRedDay" />{{ homeAssistant?.tempoToday || '—' }}<small v-if="isRedDay">RED DAY</small></strong></div>
+            <div class="tempo-day" :class="tempoClass(homeAssistant?.tempoTomorrow)"><span class="label">Next · from 06:00</span><strong class="tempo"><ExclamationTriangleIcon v-if="isRedTomorrow" />{{ homeAssistant?.tempoTomorrow || '—' }}<small v-if="isRedTomorrow">RED DAY</small></strong></div>
+          </div>
+          <div class="tempo-totals"><span class="label">Since 06:00</span><strong>{{ tempoCost }}</strong><span>{{ number(homeAssistant?.tempoDailyEnergy, 1) }} <small>kWh</small></span></div>
           <p v-if="errors.home" class="status">{{ errors.home }}</p>
         </section>
 
@@ -62,7 +66,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import axios from 'axios'
-import { CalendarDaysIcon, HomeIcon, MapPinIcon, MoonIcon, PhotoIcon, ShoppingBagIcon, SunIcon } from '@heroicons/vue/24/outline'
+import { CalendarDaysIcon, ExclamationTriangleIcon, HomeIcon, MapPinIcon, MoonIcon, PhotoIcon, ShoppingBagIcon, SunIcon } from '@heroicons/vue/24/outline'
 import WeatherIcon from './components/WeatherIcon.vue'
 import { createDeploymentChecker } from './deployment.js'
 import { formatEventRange, hourlyRainForecast, parseEventDate, weatherCondition } from './dashboard.js'
@@ -90,6 +94,9 @@ const greeting = computed(() => {
 })
 const co2Class = computed(() => homeAssistant.value?.co2Level >= 1500 ? 'air-high' : homeAssistant.value?.co2Level >= 1000 ? 'air-medium' : '')
 const number = (value, digits = 0) => value == null || !Number.isFinite(Number(value)) ? '—' : Number(value).toFixed(digits)
+const isRedDay = computed(() => homeAssistant.value?.tempoToday?.toLowerCase() === 'rouge')
+const isRedTomorrow = computed(() => homeAssistant.value?.tempoTomorrow?.toLowerCase() === 'rouge')
+const tempoCost = computed(() => homeAssistant.value?.tempoDailyCost == null ? '— €' : new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(homeAssistant.value.tempoDailyCost))
 const tempoClass = value => ({ bleu: 'tempo-blue', blanc: 'tempo-white', rouge: 'tempo-red' })[value?.toLowerCase()] || ''
 const eventMonth = value => { const date = parseEventDate(value); return date ? date.toLocaleDateString('en-GB', { month: 'short', timeZone: zone }) : 'TBC' }
 const eventDay = value => { const date = parseEventDate(value); return date ? date.toLocaleDateString('en-GB', { day: '2-digit', timeZone: zone }) : '—' }
@@ -133,6 +140,21 @@ onUnmounted(() => { clearInterval(refreshTimer); clearInterval(clockTimer); clea
 </script>
 
 <style scoped>
+.home-panel.red-day { border-color: #fa8c7880; background: linear-gradient(125deg, #43272b, #25232c); }
+.tempo-row .tempo-day { padding: 8px; border-radius: 9px; background: #ffffff05; gap: 5px; }
+.tempo-day.tempo-red { background: #eb645b2b; box-shadow: inset 0 0 0 1px #ff928b80; }
+.tempo-day.tempo-red .label { color: #ffbeb6; }
+.tempo-day .tempo { font-weight: 500; }
+.tempo-day .tempo::before { background: #81929e; }
+.tempo-day.tempo-blue .tempo::before { background: #83b7ff; }
+.tempo-day.tempo-white .tempo::before { background: #eff2f4; }
+.tempo-day.tempo-red .tempo { color: #ffb1a6; font-weight: 700; }
+.tempo-day.tempo-red .tempo::before { display: none; }
+.tempo svg { width: 16px; height: 16px; flex-shrink: 0; }
+.tempo small { font-size: 8px; color: inherit; letter-spacing: .04em; }
+.tempo-totals { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; margin-top: 10px; }
+.tempo-totals strong { font-size: 20px; font-weight: 500; color: #e9eee7; }
+.tempo-totals > span:last-child { color: #b6c8c3; font-size: 13px; }
 .weather-inline { display: flex; flex-wrap: wrap; gap: 4px 12px; color: #a6bac5; font-size: 10px; line-height: 18px; margin-top: 2px; }
 .weather-inline strong { color: #dbe7ed; font-weight: 500; }
 .rain-forecast { display: grid; grid-template-columns: 38px repeat(6, minmax(0, 1fr)); gap: 3px; padding-top: 16px; border-top: 1px solid #ffffff12; align-items: center; }
