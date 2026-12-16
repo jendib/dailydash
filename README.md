@@ -35,7 +35,9 @@ All API paths below are relative to the API root.
 | Shopping list | `GET /shopping-list`: authenticates through `gpsoauth`, fetches Google Keep changes, and returns unchecked `LIST_ITEM` text for the configured parent node |
 | Calendar | `GET /calendar`: downloads the configured iCalendar feed, parses it with ical4j, filters events by their end date (or start date if no end exists), and sorts by start date |
 | Household sensors | `GET /home-assistant`: returns indoor temperature, CO2, balcony temperature, and today's/tomorrow's Tempo colors from Home Assistant |
-| Photos | `GET /photos/latest`: searches Immich for images with descending order and a size of 10; the UI displays the first nine IDs |
+| Recent media | `GET /photos/latest` returns image and video objects with `id` and `type`, newest first. The UI displays the first nine. |
+| Memories | `GET /photos/memories` fetches Immich memories for today in Europe/Paris. A strip above the grid cycles every 12 seconds, skipping recent or unavailable items. It disappears when empty or unavailable. |
+| Videos | `GET /photos/{id}/video` streams Immich playback with byte ranges. Every 12 seconds one visible video plays muted for up to five seconds, falling back to its thumbnail. DailyDash does no transcoding or preview caching. |
 | Photo previews | `GET /photos/{id}/preview`: proxies the Immich thumbnail endpoint with `size=preview` |
 | Weather | The browser requests Open-Meteo directly; `GET /weather` is only a placeholder returning `OK` |
 
@@ -75,13 +77,19 @@ Open the address printed by Vite. `web/public/config.js` defaults to `http://loc
 | `DAILYDASH_GOOGLEKEEP_NODE_ID` | Parent node ID of the shopping list |
 | `DAILYDASH_GOOGLEKEEP_SESSION_ID` | Session ID included in Google Keep change requests |
 | `DAILYDASH_HOMEASSISTANT_TOKEN` | Home Assistant bearer token |
-| `DAILYDASH_IMMICH_KEY` | Immich API key |
+| `DAILYDASH_IMMICH_KEY` | Immich API key. Include `memory.read` for the memories carousel. |
+| `DAILYDASH_GRANDLYON_USERNAME` | Optional Data Grand Lyon account login for TCL departures |
+| `DAILYDASH_GRANDLYON_PASSWORD` | [Data Grand Lyon API password](https://data.grandlyon.com/portail/fr/documentation), set separately from GrandLyon Connect. Use single quotes in Compose’s `.env` to preserve literal dollar signs. |
 | `QUARKUS_REST_CLIENT_HOMEASSISTANT_URL` | Home Assistant server base URL; the client adds `/api` |
 | `QUARKUS_REST_CLIENT_GOOGLEKEEP_URL` | Google Keep service base URL; the client adds `/notes` |
 | `QUARKUS_REST_CLIENT_IMMICH_URL` | Immich server base URL; the client adds `/api` |
 | `API_URL` | API base URL reachable by the kiosk browser, used by the production web container |
 
 A root `.env` file can supply Compose variable interpolation and is ignored by Git. It is not automatically exported into a shell running Maven from `api/`; set the API process environment separately for local development.
+
+With both Grand Lyon settings configured, the dashboard polls `GET /transit` every 30 seconds for [TCL departures](https://data.grandlyon.com/portail/fr/jeux-de-donnees/prochains-passages-reseau-transports-commun-lyonnais-rhonexpress-disponibilites-temps-reel/api). The card shows up to two departures per direction, earliest first. The browser counts down in minutes and seconds using the departure timestamps and its local clock, updating every second. The API uses directional stop IDs in `TransitResource`. A dash means no upcoming departure was returned. A tilde marks a scheduled time. Without credentials the card stays hidden.
+
+The card checks `GET /transit/alerts` every minute for [TCL traffic notices](https://data.grandlyon.com/portail/fr/jeux-de-donnees/alertes-trafic-reseau-transports-commun-lyonnais-v2/info) within their published validity period in Paris time. Notices cover both directions of D, T6 and C25 and rotate every 15 seconds. Check the message for affected stops and service hours.
 
 In production, OpenResty generates `/config.js` from its `API_URL` environment variable. Use an address the kiosk browser can reach, not a Compose-only service hostname. Jackson and the container launch commands use `Europe/Paris`; the current Open-Meteo URL separately requests `Europe/Berlin`.
 
