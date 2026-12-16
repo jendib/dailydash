@@ -366,14 +366,14 @@ h1 { font-size: clamp(28px, 2.5vw, 46px); font-weight: 600; letter-spacing: -.04
 .agenda-panel { --accent: #bca6ff; --tint: #221e39; --scene: url('./assets/agenda.webp'); }
 .home-panel, .shopping-panel, .agenda-panel {
   background:
-    linear-gradient(145deg, var(--tint), color-mix(in srgb, var(--shade, #101722) 84%, transparent) 75%),
+    linear-gradient(145deg, var(--tint), color-mix(in srgb, var(--shade, #101722) 89%, transparent) 75%),
     var(--scene) center bottom / 100% auto no-repeat #101722;
 }
 .transit-panel {
   --accent: #85d9ef;
   container-type: inline-size;
   background:
-    linear-gradient(145deg, rgb(9 34 49 / 88%), rgb(7 16 28 / 81%) 60%, rgb(7 16 28 / 90%)),
+    linear-gradient(145deg, rgb(9 34 49 / 92%), rgb(7 16 28 / 87%) 60%, rgb(7 16 28 / 93%)),
     url('./assets/tcl/background.webp') center bottom / 100% auto no-repeat #101722;
 }
 .transit-panel .departure small { color: #c1ced7; }
